@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#2e2e2e" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>首席管家 · 三端独立云同步工作台</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #2e2e2e;
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+      color: #191919;
+    }
+    .app-shell { display: flex; width: 100%; height: 100%; background: #f5f5f5; }
+    .nav-rail {
+      width: 58px; background: #2e2e2e; display: flex; flex-direction: column;
+      align-items: center; padding: 16px 0; gap: 16px; flex-shrink: 0; z-index: 10;
+    }
+    .owner-avatar {
+      width: 38px; height: 38px; border-radius: 6px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff; font-weight: 700; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 4px;
+    }
+    .rail-btn {
+      width: 40px; height: 40px; border-radius: 8px; border: none;
+      background: transparent; color: #9ca3af; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; position: relative; transition: all 0.15s;
+    }
+    .rail-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .rail-btn.active { color: #07c160; background: rgba(7,193,96,0.14); }
+    .dot-status {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px;
+    }
+    .dot-ok { background: #16a34a; }
+    .dot-warn { background: #f59e0b; }
+
+    .session-list {
+      width: 240px; background: #eae8e7; border-right: 1px solid #d6d6d6;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .session-search {
+      height: 54px; padding: 10px 12px; border-bottom: 1px solid #dcdad9;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: #444;
+    }
+    .sync-btn-top {
+      border: 1px solid #cbd5e1; background: #fff; color: #0f766e;
+      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .sync-btn-top:hover { background: #f0fdfa; border-color: #0f766e; }
+
+    .group-item {
+      display: flex; align-items: center; gap: 10px; padding: 12px;
+      cursor: pointer; position: relative; transition: background 0.12s;
+    }
+    .group-item:hover { background: #dcdad9; }
+    .group-item.active { background: #c9c7c6; }
+    .group-grid-avatar {
+      width: 42px; height: 42px; border-radius: 6px; background: #dddbda;
+      padding: 3px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; flex-shrink: 0;
+    }
+    .mini-av {
+      border-radius: 2px; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; color: #fff; font-weight: 700;
+    }
+    .group-meta { flex: 1; min-width: 0; }
+    .group-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+    .group-name { font-size: 13.5px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .group-time { font-size: 11px; color: #888; }
+    .group-preview { font-size: 12px; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .unread-dot {
+      position: absolute; left: 46px; top: 8px; width: 9px; height: 9px;
+      border-radius: 50%; background: #fa5151; display: none;
+    }
+    .unread-dot.show { display: block; }
+
+    .chat-pane { flex: 1; display: flex; flex-direction: column; height: 100%; min-width: 0; background: #f5f5f5; }
+    .sub-pane { display: none; flex: 1; overflow-y: auto; padding: 20px; background: #f8fafc; }
+
+    .chat-header {
+      min-height: 54px; padding: 8px 16px; border-bottom: 1px solid #e5e5e5;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #f5f5f5; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .chat-header-title { font-size: 15px; font-weight: 700; color: #111; display: flex; align-items: center; gap: 8px; }
+    .cloud-badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: #ecfdf5; color: #047857; font-weight: 600; }
+    .member-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .member-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 14px; font-size: 11.5px; background: #eaeaea; color: #333; cursor: pointer;
+    }
+    .member-chip:hover { background: #fff; color: #07c160; }
+
+    .msg-list { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .msg-row { display: flex; align-items: flex-start; gap: 10px; max-width: 85%; }
+    .msg-row.self { align-self: flex-end; flex-direction: row-reverse; }
+    .avatar-box {
+      width: 38px; height: 38px; border-radius: 6px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: #fff; flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12); cursor: pointer; user-select: none;
+    }
+    .avatar-emoji { font-size: 17px; line-height: 1; }
+    .avatar-tag { font-size: 9px; font-weight: 700; margin-top: 2px; }
+    .msg-content-wrap { display: flex; flex-direction: column; min-width: 0; }
+    .msg-row.self .msg-content-wrap { align-items: flex-end; }
+    .sender-name { font-size: 11.5px; color: #888; margin-bottom: 3px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .sender-role-badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; color: #fff; font-weight: 600; }
+    .bubble {
+      padding: 9px 13px; border-radius: 6px; font-size: 14px; line-height: 1.58;
+      white-space: pre-wrap; word-break: break-word; background: #fff; color: #191919;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .msg-row.self .bubble { background: #95ec69; color: #000; }
+
+    .typing-bar { display: none; padding: 5px 18px; font-size: 12px; color: #07c160; align-items: center; }
+    .typing-bar.show { display: flex; }
+
+    .composer {
+      height: 140px; background: #f5f5f5; border-top: 1px solid #e0e0e0;
+      display: flex; flex-direction: column; padding: 7px 14px 10px; flex-shrink: 0;
+    }
+    .at-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; overflow-x: auto; white-space: nowrap; }
+    .at-btn {
+      border: 1px solid #d4d4d4; background: #fff; border-radius: 12px;
+      padding: 2px 9px; font-size: 11.5px; color: #333; cursor: pointer; flex-shrink: 0;
+    }
+    .at-btn:hover { border-color: #07c160; color: #07c160; }
+    .composer textarea {
+      flex: 1; width: 100%; border: none; outline: none; resize: none;
+      background: transparent; font-family: inherit; font-size: 14px; line-height: 1.45; color: #111;
+    }
+    .composer-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .hint-txt { font-size: 11px; color: #999; }
+    .send-btn {
+      background: #07c160; color: #fff; border: none; border-radius: 5px;
+      padding: 6px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* 医疗排期表与卡片 */
+    .card-box {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .med-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .med-filter-btn {
+      padding: 5px 11px; border-radius: 15px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 12px; cursor: pointer; color: #334155;
+    }
+    .med-filter-btn.active { background: #e11d48; border-color: #e11d48; color: #fff; font-weight: 600; }
+    .med-table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow-x: auto; }
+    .med-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .med-table th { background: #f1f5f9; color: #334155; text-align: left; padding: 9px 10px; white-space: nowrap; }
+    .med-table td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .med-table tr.row-strict { background: #fff1f2; }
+    .med-table tr.row-done { opacity: 0.58; }
+    .tag-pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+    .tag-strict { background: #ffe4e6; color: #be123c; }
+    .tag-flex { background: #e0f2fe; color: #0369a1; }
+    .tag-booked { background: #dcfce7; color: #15803d; }
+    .tag-unbooked { background: #fef3c7; color: #b45309; }
+    .btn-mini {
+      padding: 4px 8px; font-size: 11.5px; border-radius: 5px;
+      border: 1px solid #cbd5e1; background: #fff; cursor: pointer; margin-right: 4px; margin-top: 2px;
+    }
+    .btn-primary {
+      padding: 7px 14px; font-size: 13px; border-radius: 6px; border: none;
+      background: #0f766e; color: #fff; font-weight: 600; cursor: pointer;
+    }
+
+    .archive-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+    .emp-mem {
+      font-size: 12px; color: #334155; background: #f8fafc; padding: 10px;
+      border-radius: 6px; max-height: 170px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; margin-top: 8px;
+    }
+
+    .form-group { margin-bottom: 12px; max-width: 560px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px;
+    }
+
+    /* 强提醒弹窗 */
+    .reminder-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65);
+      z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+    }
+    .reminder-backdrop.show { display: flex; }
+    .reminder-modal {
+      background: #fff; width: 100%; max-width: 460px; border-radius: 14px;
+      overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 2px solid #e11d48;
+    }
+    .reminder-modal-head { background: #e11d48; color: #fff; padding: 14px 18px; }
+    .reminder-modal-body { padding: 16px 18px; font-size: 13.5px; line-height: 1.6; }
+    .reminder-modal-actions { padding: 0 18px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* 手机/iPad 窄屏自适应 */
+    @media (max-width: 760px) {
+      .app-shell { flex-direction: column; }
+      .nav-rail {
+        width: 100%; height: 52px; flex-direction: row; justify-content: space-around;
+        padding: 0 8px; order: 3; border-top: 1px solid #444;
+      }
+      .owner-avatar { display: none; }
+      .session-list {
+        width: 100%; height: auto; flex-direction: row; border-right: none; border-bottom: 1px solid #d6d6d6;
+        overflow-x: auto;
+      }
+      .session-search { display: none; }
+      .group-item { flex: 1; padding: 8px 10px; justify-content: center; }
+      .group-preview, .group-time, .member-chips { display: none; }
+      .msg-row { max-width: 93%; }
+      .composer { height: 118px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="nav-rail">
+      <div class="owner-avatar">主人</div>
+      <button class="rail-btn active" id="btn-tab-chat" title="双群对话" onclick="switchTab('chat')">💬</button>
+      <button class="rail-btn" id="btn-tab-medical" title="6疗程37项排期表" onclick="switchTab('medical')">🏥<span id="medical-badge" style="display:none;position:absolute;top:2px;right:2px;background:#e11d48;color:#fff;font-size:10px;border-radius:99px;padding:0 4px;">!</span></button>
+      <button class="rail-btn" id="btn-tab-archive" title="5位员工独立档案仓" onclick="switchTab('archive')">🗂️</button>
+      <button class="rail-btn" id="btn-tab-settings" title="跨设备配对与钥匙保险箱" onclick="switchTab('settings')">⚙️</button>
+    </div>
+
+    <div class="session-list" id="session-sidebar">
+      <div class="session-search">
+        <span><i class="dot-status dot-warn" id="dot-cloud"></i><span id="txt-cloud">待配对云同步</span></span>
+        <button class="sync-btn-top" onclick="pullFromCloud(true)">🔄 同步</button>
+      </div>
+
+      <div class="group-item active" id="grp-item-work" onclick="selectGroup('work')">
+        <div class="unread-dot" id="unread-work"></div>
+        <div class="group-grid-avatar">
+          <div class="mini-av" style="background:#f59e0b">主</div>
+          <div class="mini-av" style="background:#1e293b">总</div>
+          <div class="mini-av" style="background:#0071dc">1号</div>
+          <div class="mini-av" style="background:#0f766e">总</div>
+        </div>
+        <div class="group-meta">
+          <div class="group-title-row">
+            <span class="group-name">管家工作群 (4)</span>
+            <span class="group-time" id="time-work"></span>
+          </div>
+          <div class="group-preview" id="prev-work">总管家、1号沃尔玛、公司总监</div>
+        </div>
+      </div>
+
+      <div class="group-item" id="grp-item-life" onclick="selectGroup('life')">
+        <div class="unread-dot" id="unread-life"></div>
+        <div class="group-grid-avatar">
+          <div class="mini-av" style="background:#f59e0b">主</div>
+          <div class="mini-av" style="background:#1e293b">总</div>
+          <div class="mini-av" style="background:#d97706">生</div>
+          <div class="mini-av" style="background:#e11d48">医</div>
+        </div>
+        <div class="group-meta">
+          <div class="group-title-row">
+            <span class="group-name">管家生活医疗群 (4)</span>
+            <span class="group-time" id="time-life"></span>
+          </div>
+          <div class="group-preview" id="prev-life">总管家、生活私账、医生管家</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 聊天面板 -->
+    <div class="chat-pane" id="pane-chat">
+      <div class="chat-header">
+        <div class="chat-header-title">
+          <span id="header-group-name">管家工作群 (4)</span>
+          <span class="cloud-badge" id="sync-badge" onclick="pullFromCloud(true)" style="cursor:pointer;">🔄 点击多端同步</span>
+        </div>
+        <div class="member-chips" id="header-members"></div>
+      </div>
+
+      <div class="msg-list" id="msg-list"></div>
+
+      <div class="typing-bar" id="typing-bar">
+        <span>⚡ 驻群专员正在秒速响应并同步至 GitHub 云端档案仓...</span>
+      </div>
+
+      <div class="composer">
+        <div class="at-toolbar" id="at-toolbar"></div>
+        <textarea id="msg-input" placeholder="直接发话由总管家统筹，或点击上方按钮 @点名具体员工秒回（2~4秒完成）..."></textarea>
+        <div class="composer-footer">
+          <span class="hint-txt" id="device-hint">三端独立运行 · GitHub 私有库实时同步</span>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 医疗排期总表 -->
+    <div class="sub-pane" id="pane-medical">
+      <div class="card-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="font-size:17px;margin-bottom:4px;">🏥 6疗程入院·出院·冲管·抽血排期总表（37项正式版）</h2>
+          <div style="font-size:12px;color:#64748b;">21天/周期 · 入院日 07:20出门/08:00前到人医 · 第6疗程 03/08 出院结疗 · 三端实时同步</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-mini" onclick="pullFromCloud(true)">🔄 从云端刷新最新表</button>
+          <button class="btn-mini" onclick="triggerTestAlert()">🔔 测试强提醒弹窗</button>
+        </div>
+      </div>
+
+      <div class="med-controls">
+        <button class="med-filter-btn active" onclick="setMedFilter('all', this)">全部 (37项)</button>
+        <button class="med-filter-btn" onclick="setMedFilter('pending', this)">只看未完成</button>
+        <button class="med-filter-btn" onclick="setMedFilter('c1', this)">第1疗程</button>
+        <button class="med-filter-btn" onclick="setMedFilter('c2', this)">第2疗程</button>
+        <button class="med-filter-btn" onclick="setMedFilter('c3', this)">第3疗程</button>
+        <button class="med-filter-btn" onclick="setMedFilter('c4', this)">第4疗程</button>
+        <button class="med-filter-btn" onclick="setMedFilter('c5', this)">第5疗程</button>
+        <button class="med-filter-btn" onclick="setMedFilter('c6', this)">第6疗程</button>
+      </div>
+
+      <div class="med-table-wrap">
+        <table class="med-table">
+          <thead>
+            <tr>
+              <th>疗程/日</th>
+              <th>日期</th>
+              <th>事项</th>
+              <th>出门/完成时间要求</th>
+              <th>挂号/预约信息</th>
+              <th>状态与操作</th>
+            </tr>
+          </thead>
+          <tbody id="med-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5位员工专门档案仓 -->
+    <div class="sub-pane" id="pane-archive">
+      <h2 style="font-size:17px;margin-bottom:6px;">🗂️ 5位员工独立灵魂档案仓（GitHub 云端加密同步 · 随时注入微信分身）</h2>
+      <p style="font-size:12.5px;color:#64748b;">每位员工拥有各自独立的档案与记忆，电脑、iPad、手机任一端对话后自动同步锁入您的 GitHub 私有库。</p>
+      <div class="archive-grid" id="archive-grid"></div>
+    </div>
+
+    <!-- 跨设备配对与钥匙保险箱（与 Walmart-Brain 100% 同款无服务器架构！） -->
+    <div class="sub-pane" id="pane-settings">
+      <div class="card-box" style="border-color:#93c5fd;background:#f0f7ff;">
+        <h3 style="font-size:15px;margin-bottom:6px;">📲 跨设备（电脑 ↔ iPad ↔ 手机）1 秒免输钥匙配对</h3>
+        <p style="font-size:12.5px;color:#475569;margin-bottom:10px;line-height:1.6;">
+          和您的《沃尔玛军师》完全同款！直接兼容您昨天的 <code>WMBRAIN::</code> 配对码或本页复制的 <code>BUTLER::</code> 配对码——在电脑复制后发到 iPad / 手机粘贴点「⚡ 一键激活并同步」，三端即可完全独立打开对话并实时同步！
+        </p>
+        <div style="margin-bottom:10px;">
+          <button class="btn-primary" style="background:#0284c7;" onclick="copyPairingCode()">📋 在电脑点此：一键复制【跨设备配对码】</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="pairing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="在 iPad / 手机上粘贴 BUTLER:: 或昨天的 WMBRAIN:: 配对码..." style="flex:1;min-width:220px;padding:8px 11px;border:1px solid #93c5fd;border-radius:7px;background:#fff;font-family:monospace;font-size:12px;" />
+          <button class="btn-primary" style="background:#16a34a;" onclick="applyPairingCode()">⚡ 一键激活并同步</button>
+        </div>
+        <div id="pairing-msg" style="margin-top:8px;font-size:12.5px;"></div>
+      </div>
+
+      <div class="card-box">
+        <h3 style="font-size:15px;margin-bottom:6px;">🔐 独立钥匙保险箱（直接复用您昨天的同一套钥匙即可！）</h3>
+        <p style="font-size:12px;color:#64748b;margin-bottom:12px;">
+          密钥仅保存在您当前设备浏览器本地，直连 GitHub 私有库与官方大模型接口，任何一台设备无需开机连回家均可独立运行！
+        </p>
+        <div class="form-group">
+          <label>1. GitHub 独立私有数据仓库全名（推荐新建私有仓库：AimeeHuang0529/butler-hub）</label>
+          <input type="text" id="cfg-repo" placeholder="AimeeHuang0529/butler-hub" />
+        </div>
+        <div class="form-group">
+          <label>2. GitHub 钥匙（粘贴昨天的 github_pat_... 密钥）</label>
+          <input type="password" id="cfg-ghtoken" placeholder="github_pat_..." />
+        </div>
+        <div class="form-group">
+          <label>3. AI 接口类型</label>
+          <select id="cfg-provider">
+            <option value="gemini">Google Gemini 官方接口（2~3秒极速秒回）</option>
+            <option value="openai">OpenAI / DeepSeek 兼容接口</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>4. AI API Key（粘贴昨天的 AIzaSy... 密钥）</label>
+          <input type="password" id="cfg-aikey" placeholder="AIzaSy..." />
+        </div>
+        <div class="form-group">
+          <label>5. 模型名称（默认自动匹配最优高速 Flash 模型）</label>
+          <input type="text" id="cfg-model" placeholder="gemini-3.8-flash" />
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="btn-primary" onclick="saveSettings()">💾 保存配置并立即同步云端</button>
+          <span id="cfg-msg" style="font-size:12.5px;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 强提醒弹窗 -->
+  <div class="reminder-backdrop" id="reminder-modal-backdrop">
+    <div class="reminder-modal">
+      <div class="reminder-modal-head">
+        <div style="font-weight:700;font-size:15px;">🏥 医生管家 · 分次强提醒（未确认不结束）</div>
+        <div id="rm-sub" style="font-size:12px;opacity:0.92;margin-top:2px;"></div>
+      </div>
+      <div class="reminder-modal-body">
+        <div id="rm-title" style="font-weight:700;font-size:15px;margin-bottom:5px;"></div>
+        <div id="rm-rule" style="font-size:13px;color:#b45309;font-weight:600;margin-bottom:6px;"></div>
+        <div id="rm-reg" style="font-size:12px;color:#475569;margin-bottom:8px;"></div>
+        <div id="rm-warn" style="display:none;background:#fef3c7;color:#92400e;padding:8px 10px;border-radius:6px;font-size:12px;margin-bottom:10px;"></div>
+        <div id="rm-msg" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:11px;"></div>
+      </div>
+      <div class="reminder-modal-actions">
+        <button class="btn-primary" style="background:#e11d48;" onclick="ackAlert('ack_stage')">✅ 确认知悉</button>
+        <button class="btn-primary" style="background:#2563eb;" onclick="ackAlert('in_car')">🚗 已坐上出门的车子</button>
+        <button class="btn-mini" style="padding:7px 12px;" onclick="ackAlert('complete_event')">🏁 本次已办完</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CLOUD_SYNC_FILE = '00_云端同步总仓/butler_cloud_state.json';
+    const SEED_SCHEDULE = {"meta":{"version":2,"confirmedByOwner":true,"confirmedAt":"2026-12-03 21:55","generatedAt":"2026-12-03 21:55","hospital":"人医","cycleDays":21,"totalCycles":6,"firstAdmissionDate":"2026-11-20","admissionDepartTime":"07:20","admissionArriveDeadline":"08:00","completionRule":"特定时间分次弹窗提醒，直到主人点击「确认知悉」或确认「已坐上出门的车子」，才算当次工作完成"},"events":[{"id":"c1_d01_0","cycle":1,"cycleDay":1,"date":"2026-11-20","weekday":"周五","type":"入院","title":"第1疗程入院","hospital":"人医","strictTime":true,"departTime":"07:20","arriveDeadline":"08:00","timeRuleText":"07:20 出门，08:00 前到人医开始当天所有相关检查","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"completed","carConfirmed":true,"completedAt":"2026-11-20 18:00","notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2026-11-19 20:00","repeatMinutes":30,"message":"明早（2026-11-20）需 07:20 准时出门、08:00 前到达人医【第1疗程入院】。请今晚备齐身份证、医保卡、既往病历及住院用品，核对挂号与空腹要求。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_wake","label":"晨间起床准备提醒","triggerAt":"2026-11-20 06:40","repeatMinutes":10,"message":"距离今日 07:20 出门还有 40 分钟！今天是【第1疗程入院】（08:00 前须到人医），请起床洗漱并清点随身证件物品。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2026-11-20 07:05","repeatMinutes":5,"message":"距离 07:20 出门还有 15 分钟！请准备叫车/下楼，确保 08:00 前到达人医开始当天所有相关检查。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"07:20 准时出门强提醒","triggerAt":"2026-11-20 07:20","repeatMinutes":5,"message":"⏰ 已到 07:20 出门时间！请立即出发前往人医【第1疗程入院】（08:00 前须到院）。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c1_d04_3","cycle":1,"cycleDay":4,"date":"2026-11-23","weekday":"周一","type":"出院","title":"第1疗程出院","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"completed","carConfirmed":true,"completedAt":"2026-11-23 18:00","notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-11-22 20:00","repeatMinutes":30,"message":"明日（2026-11-23）医疗待办：【第1疗程出院】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-11-23 08:30","repeatMinutes":60,"message":"今日（2026-11-23）医疗待办：【第1疗程出院】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-11-23 14:00","repeatMinutes":45,"message":"下午进度核验：今日【第1疗程出院】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c1_d08_7","cycle":1,"cycleDay":8,"date":"2026-11-27","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第1疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"completed","carConfirmed":true,"completedAt":"2026-11-27 18:00","notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-11-26 20:00","repeatMinutes":30,"message":"明日（2026-11-27）医疗待办：【回人医复查冲管（第1疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-11-27 08:30","repeatMinutes":60,"message":"今日（2026-11-27）医疗待办：【回人医复查冲管（第1疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-11-27 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第1疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c1_d10_9","cycle":1,"cycleDay":10,"date":"2026-11-29","weekday":"周日","type":"抽血检查","title":"抽血检查（第1疗程 D10）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"completed","carConfirmed":true,"completedAt":"2026-11-29 18:00","notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-11-28 20:00","repeatMinutes":30,"message":"明日（2026-11-29）医疗待办：【抽血检查（第1疗程 D10）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-11-29 08:30","repeatMinutes":60,"message":"今日（2026-11-29）医疗待办：【抽血检查（第1疗程 D10）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-11-29 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第1疗程 D10）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c1_d14_13","cycle":1,"cycleDay":14,"date":"2026-12-03","weekday":"周四","type":"抽血检查","title":"抽血检查（第1疗程 D14）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"completed","carConfirmed":true,"completedAt":"2026-12-03 18:00","notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-02 20:00","repeatMinutes":30,"message":"明日（2026-12-03）医疗待办：【抽血检查（第1疗程 D14）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-03 08:30","repeatMinutes":60,"message":"今日（2026-12-03）医疗待办：【抽血检查（第1疗程 D14）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-03 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第1疗程 D14）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"acknowledged","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c1_d15_14","cycle":1,"cycleDay":15,"date":"2026-12-04","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第1疗程）","hospital":"人医","strictTime":true,"departTime":"09:00","arriveDeadline":null,"timeRuleText":"已挂号 · 早上 09:00 安排出门","needBooking":true,"registration":{"booked":true,"info":"已挂到号（明早09:00出门去人医冲管）","updatedAt":"2026-12-03 21:55"},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2026-12-03 20:00","repeatMinutes":30,"message":"明早（2026-12-04）已挂好号【回人医复查冲管（第1疗程）】，需在 09:00 安排出门前往人医。请备齐身份证、医保卡、就诊卡与维护记录本。","status":"acknowledged","ackAt":"2026-12-03 22:12","ackType":"确认知悉","lastPoppedAt":"2026-12-03T14:12:20.580Z"},{"stageId":"s2_wake","label":"晨间出发准备提醒","triggerAt":"2026-12-04 08:20","repeatMinutes":10,"message":"距离今日 09:00 出门还有 40 分钟！今天安排【回人医复查冲管（第1疗程）】，请做好准备并清点随身证件。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2026-12-04 08:45","repeatMinutes":5,"message":"距离 09:00 出门还有 15 分钟！生活管家提示准备叫车下楼前往人医。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"09:00 准时出门强提醒","triggerAt":"2026-12-04 09:00","repeatMinutes":5,"message":"⏰ 已到 09:00 出门时间！请立即出发前往人医【回人医复查冲管（第1疗程）】。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c1_d18_17","cycle":1,"cycleDay":18,"date":"2026-12-07","weekday":"周一","type":"抽血检查","title":"抽血检查（第1疗程 D18）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-06 20:00","repeatMinutes":30,"message":"明日（2026-12-07）医疗待办：【抽血检查（第1疗程 D18）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-07 08:30","repeatMinutes":60,"message":"今日（2026-12-07）医疗待办：【抽血检查（第1疗程 D18）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-07 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第1疗程 D18）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d01_0","cycle":2,"cycleDay":1,"date":"2026-12-11","weekday":"周五","type":"入院","title":"第2疗程入院（同步周五复查冲管）","hospital":"人医","strictTime":true,"departTime":"07:20","arriveDeadline":"08:00","timeRuleText":"07:20 出门，08:00 前到人医开始当天所有相关检查","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2026-12-10 20:00","repeatMinutes":30,"message":"明早（2026-12-11）需 07:20 准时出门、08:00 前到达人医【第2疗程入院（同步周五复查冲管）】。请今晚备齐身份证、医保卡、既往病历及住院用品，核对挂号与空腹要求。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_wake","label":"晨间起床准备提醒","triggerAt":"2026-12-11 06:40","repeatMinutes":10,"message":"距离今日 07:20 出门还有 40 分钟！今天是【第2疗程入院（同步周五复查冲管）】（08:00 前须到人医），请起床洗漱并清点随身证件物品。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2026-12-11 07:05","repeatMinutes":5,"message":"距离 07:20 出门还有 15 分钟！请准备叫车/下楼，确保 08:00 前到达人医开始当天所有相关检查。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"07:20 准时出门强提醒","triggerAt":"2026-12-11 07:20","repeatMinutes":5,"message":"⏰ 已到 07:20 出门时间！请立即出发前往人医【第2疗程入院（同步周五复查冲管）】（08:00 前须到院）。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d04_3","cycle":2,"cycleDay":4,"date":"2026-12-14","weekday":"周一","type":"出院","title":"第2疗程出院","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-13 20:00","repeatMinutes":30,"message":"明日（2026-12-14）医疗待办：【第2疗程出院】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-14 08:30","repeatMinutes":60,"message":"今日（2026-12-14）医疗待办：【第2疗程出院】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-14 14:00","repeatMinutes":45,"message":"下午进度核验：今日【第2疗程出院】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d08_7","cycle":2,"cycleDay":8,"date":"2026-12-18","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第2疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-17 20:00","repeatMinutes":30,"message":"明日（2026-12-18）医疗待办：【回人医复查冲管（第2疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-18 08:30","repeatMinutes":60,"message":"今日（2026-12-18）医疗待办：【回人医复查冲管（第2疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-18 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第2疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d10_9","cycle":2,"cycleDay":10,"date":"2026-12-20","weekday":"周日","type":"抽血检查","title":"抽血检查（第2疗程 D10）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-19 20:00","repeatMinutes":30,"message":"明日（2026-12-20）医疗待办：【抽血检查（第2疗程 D10）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-20 08:30","repeatMinutes":60,"message":"今日（2026-12-20）医疗待办：【抽血检查（第2疗程 D10）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-20 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第2疗程 D10）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d14_13","cycle":2,"cycleDay":14,"date":"2026-12-24","weekday":"周四","type":"抽血检查","title":"抽血检查（第2疗程 D14）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-23 20:00","repeatMinutes":30,"message":"明日（2026-12-24）医疗待办：【抽血检查（第2疗程 D14）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-24 08:30","repeatMinutes":60,"message":"今日（2026-12-24）医疗待办：【抽血检查（第2疗程 D14）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-24 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第2疗程 D14）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d15_14","cycle":2,"cycleDay":15,"date":"2026-12-25","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第2疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-24 20:00","repeatMinutes":30,"message":"明日（2026-12-25）医疗待办：【回人医复查冲管（第2疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-25 08:30","repeatMinutes":60,"message":"今日（2026-12-25）医疗待办：【回人医复查冲管（第2疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-25 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第2疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c2_d18_17","cycle":2,"cycleDay":18,"date":"2026-12-28","weekday":"周一","type":"抽血检查","title":"抽血检查（第2疗程 D18）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2026-12-27 20:00","repeatMinutes":30,"message":"明日（2026-12-28）医疗待办：【抽血检查（第2疗程 D18）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2026-12-28 08:30","repeatMinutes":60,"message":"今日（2026-12-28）医疗待办：【抽血检查（第2疗程 D18）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2026-12-28 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第2疗程 D18）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d01_0","cycle":3,"cycleDay":1,"date":"2027-01-01","weekday":"周五","type":"入院","title":"第3疗程入院（同步周五复查冲管）","hospital":"人医","strictTime":true,"departTime":"07:20","arriveDeadline":"08:00","timeRuleText":"07:20 出门，08:00 前到人医开始当天所有相关检查","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"⚠️ 2027元旦假期第1天（1/1-1/3放假），请提前向医生确认节假日是否正常办理入院及冲管","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2026-12-31 20:00","repeatMinutes":30,"message":"明早（2027-01-01）需 07:20 准时出门、08:00 前到达人医【第3疗程入院（同步周五复查冲管）】。请今晚备齐身份证、医保卡、既往病历及住院用品，核对挂号与空腹要求。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_wake","label":"晨间起床准备提醒","triggerAt":"2027-01-01 06:40","repeatMinutes":10,"message":"距离今日 07:20 出门还有 40 分钟！今天是【第3疗程入院（同步周五复查冲管）】（08:00 前须到人医），请起床洗漱并清点随身证件物品。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2027-01-01 07:05","repeatMinutes":5,"message":"距离 07:20 出门还有 15 分钟！请准备叫车/下楼，确保 08:00 前到达人医开始当天所有相关检查。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"07:20 准时出门强提醒","triggerAt":"2027-01-01 07:20","repeatMinutes":5,"message":"⏰ 已到 07:20 出门时间！请立即出发前往人医【第3疗程入院（同步周五复查冲管）】（08:00 前须到院）。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d04_3","cycle":3,"cycleDay":4,"date":"2027-01-04","weekday":"周一","type":"出院","title":"第3疗程出院","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-03 20:00","repeatMinutes":30,"message":"明日（2027-01-04）医疗待办：【第3疗程出院】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-04 08:30","repeatMinutes":60,"message":"今日（2027-01-04）医疗待办：【第3疗程出院】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-04 14:00","repeatMinutes":45,"message":"下午进度核验：今日【第3疗程出院】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d08_7","cycle":3,"cycleDay":8,"date":"2027-01-08","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第3疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-07 20:00","repeatMinutes":30,"message":"明日（2027-01-08）医疗待办：【回人医复查冲管（第3疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-08 08:30","repeatMinutes":60,"message":"今日（2027-01-08）医疗待办：【回人医复查冲管（第3疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-08 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第3疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d10_9","cycle":3,"cycleDay":10,"date":"2027-01-10","weekday":"周日","type":"抽血检查","title":"抽血检查（第3疗程 D10）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-09 20:00","repeatMinutes":30,"message":"明日（2027-01-10）医疗待办：【抽血检查（第3疗程 D10）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-10 08:30","repeatMinutes":60,"message":"今日（2027-01-10）医疗待办：【抽血检查（第3疗程 D10）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-10 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第3疗程 D10）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d14_13","cycle":3,"cycleDay":14,"date":"2027-01-14","weekday":"周四","type":"抽血检查","title":"抽血检查（第3疗程 D14）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-13 20:00","repeatMinutes":30,"message":"明日（2027-01-14）医疗待办：【抽血检查（第3疗程 D14）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-14 08:30","repeatMinutes":60,"message":"今日（2027-01-14）医疗待办：【抽血检查（第3疗程 D14）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-14 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第3疗程 D14）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d15_14","cycle":3,"cycleDay":15,"date":"2027-01-15","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第3疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-14 20:00","repeatMinutes":30,"message":"明日（2027-01-15）医疗待办：【回人医复查冲管（第3疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-15 08:30","repeatMinutes":60,"message":"今日（2027-01-15）医疗待办：【回人医复查冲管（第3疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-15 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第3疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c3_d18_17","cycle":3,"cycleDay":18,"date":"2027-01-18","weekday":"周一","type":"抽血检查","title":"抽血检查（第3疗程 D18）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-17 20:00","repeatMinutes":30,"message":"明日（2027-01-18）医疗待办：【抽血检查（第3疗程 D18）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-18 08:30","repeatMinutes":60,"message":"今日（2027-01-18）医疗待办：【抽血检查（第3疗程 D18）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-18 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第3疗程 D18）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d01_0","cycle":4,"cycleDay":1,"date":"2027-01-22","weekday":"周五","type":"入院","title":"第4疗程入院（同步周五复查冲管）","hospital":"人医","strictTime":true,"departTime":"07:20","arriveDeadline":"08:00","timeRuleText":"07:20 出门，08:00 前到人医开始当天所有相关检查","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2027-01-21 20:00","repeatMinutes":30,"message":"明早（2027-01-22）需 07:20 准时出门、08:00 前到达人医【第4疗程入院（同步周五复查冲管）】。请今晚备齐身份证、医保卡、既往病历及住院用品，核对挂号与空腹要求。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_wake","label":"晨间起床准备提醒","triggerAt":"2027-01-22 06:40","repeatMinutes":10,"message":"距离今日 07:20 出门还有 40 分钟！今天是【第4疗程入院（同步周五复查冲管）】（08:00 前须到人医），请起床洗漱并清点随身证件物品。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2027-01-22 07:05","repeatMinutes":5,"message":"距离 07:20 出门还有 15 分钟！请准备叫车/下楼，确保 08:00 前到达人医开始当天所有相关检查。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"07:20 准时出门强提醒","triggerAt":"2027-01-22 07:20","repeatMinutes":5,"message":"⏰ 已到 07:20 出门时间！请立即出发前往人医【第4疗程入院（同步周五复查冲管）】（08:00 前须到院）。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d04_3","cycle":4,"cycleDay":4,"date":"2027-01-25","weekday":"周一","type":"出院","title":"第4疗程出院","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-24 20:00","repeatMinutes":30,"message":"明日（2027-01-25）医疗待办：【第4疗程出院】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-25 08:30","repeatMinutes":60,"message":"今日（2027-01-25）医疗待办：【第4疗程出院】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-25 14:00","repeatMinutes":45,"message":"下午进度核验：今日【第4疗程出院】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d08_7","cycle":4,"cycleDay":8,"date":"2027-01-29","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第4疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-28 20:00","repeatMinutes":30,"message":"明日（2027-01-29）医疗待办：【回人医复查冲管（第4疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-29 08:30","repeatMinutes":60,"message":"今日（2027-01-29）医疗待办：【回人医复查冲管（第4疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-29 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第4疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d10_9","cycle":4,"cycleDay":10,"date":"2027-01-31","weekday":"周日","type":"抽血检查","title":"抽血检查（第4疗程 D10）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"ℹ️ 春节前调休工作日（周日上班），抽血窗口通常按工作日或周末安排，请提前确认","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-01-30 20:00","repeatMinutes":30,"message":"明日（2027-01-31）医疗待办：【抽血检查（第4疗程 D10）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-01-31 08:30","repeatMinutes":60,"message":"今日（2027-01-31）医疗待办：【抽血检查（第4疗程 D10）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-01-31 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第4疗程 D10）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d14_13","cycle":4,"cycleDay":14,"date":"2027-02-04","weekday":"周四","type":"抽血检查","title":"抽血检查（第4疗程 D14）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"ℹ️ 腊月廿八（春节长假前最后工作日），建议当日早些完成抽血","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-03 20:00","repeatMinutes":30,"message":"明日（2027-02-04）医疗待办：【抽血检查（第4疗程 D14）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-04 08:30","repeatMinutes":60,"message":"今日（2027-02-04）医疗待办：【抽血检查（第4疗程 D14）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-04 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第4疗程 D14）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d15_14","cycle":4,"cycleDay":15,"date":"2027-02-05","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第4疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"⚠️ 农历除夕（春节假期2/5-2/13第1天），请提前确认人医春节期间冲管门诊/急诊安排","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-04 20:00","repeatMinutes":30,"message":"明日（2027-02-05）医疗待办：【回人医复查冲管（第4疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-05 08:30","repeatMinutes":60,"message":"今日（2027-02-05）医疗待办：【回人医复查冲管（第4疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-05 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第4疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c4_d18_17","cycle":4,"cycleDay":18,"date":"2027-02-08","weekday":"周一","type":"抽血检查","title":"抽血检查（第4疗程 D18）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"⚠️ 农历正月初三（春节假期期间），请提前确认春节抽血窗口及是否需提前开单","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-07 20:00","repeatMinutes":30,"message":"明日（2027-02-08）医疗待办：【抽血检查（第4疗程 D18）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-08 08:30","repeatMinutes":60,"message":"今日（2027-02-08）医疗待办：【抽血检查（第4疗程 D18）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-08 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第4疗程 D18）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d01_0","cycle":5,"cycleDay":1,"date":"2027-02-12","weekday":"周五","type":"入院","title":"第5疗程入院（同步周五复查冲管）","hospital":"人医","strictTime":true,"departTime":"07:20","arriveDeadline":"08:00","timeRuleText":"07:20 出门，08:00 前到人医开始当天所有相关检查","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"⚠️ 农历正月初七（春节假期2/5-2/13第8天），请务必提前与主管医生确认第5疗程入院及冲管是否如期或顺延","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2027-02-11 20:00","repeatMinutes":30,"message":"明早（2027-02-12）需 07:20 准时出门、08:00 前到达人医【第5疗程入院（同步周五复查冲管）】。请今晚备齐身份证、医保卡、既往病历及住院用品，核对挂号与空腹要求。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_wake","label":"晨间起床准备提醒","triggerAt":"2027-02-12 06:40","repeatMinutes":10,"message":"距离今日 07:20 出门还有 40 分钟！今天是【第5疗程入院（同步周五复查冲管）】（08:00 前须到人医），请起床洗漱并清点随身证件物品。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2027-02-12 07:05","repeatMinutes":5,"message":"距离 07:20 出门还有 15 分钟！请准备叫车/下楼，确保 08:00 前到达人医开始当天所有相关检查。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"07:20 准时出门强提醒","triggerAt":"2027-02-12 07:20","repeatMinutes":5,"message":"⏰ 已到 07:20 出门时间！请立即出发前往人医【第5疗程入院（同步周五复查冲管）】（08:00 前须到院）。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d04_3","cycle":5,"cycleDay":4,"date":"2027-02-15","weekday":"周一","type":"出院","title":"第5疗程出院","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-14 20:00","repeatMinutes":30,"message":"明日（2027-02-15）医疗待办：【第5疗程出院】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-15 08:30","repeatMinutes":60,"message":"今日（2027-02-15）医疗待办：【第5疗程出院】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-15 14:00","repeatMinutes":45,"message":"下午进度核验：今日【第5疗程出院】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d08_7","cycle":5,"cycleDay":8,"date":"2027-02-19","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第5疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-18 20:00","repeatMinutes":30,"message":"明日（2027-02-19）医疗待办：【回人医复查冲管（第5疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-19 08:30","repeatMinutes":60,"message":"今日（2027-02-19）医疗待办：【回人医复查冲管（第5疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-19 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第5疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d10_9","cycle":5,"cycleDay":10,"date":"2027-02-21","weekday":"周日","type":"抽血检查","title":"抽血检查（第5疗程 D10）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-20 20:00","repeatMinutes":30,"message":"明日（2027-02-21）医疗待办：【抽血检查（第5疗程 D10）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-21 08:30","repeatMinutes":60,"message":"今日（2027-02-21）医疗待办：【抽血检查（第5疗程 D10）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-21 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第5疗程 D10）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d14_13","cycle":5,"cycleDay":14,"date":"2027-02-25","weekday":"周四","type":"抽血检查","title":"抽血检查（第5疗程 D14）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-24 20:00","repeatMinutes":30,"message":"明日（2027-02-25）医疗待办：【抽血检查（第5疗程 D14）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-25 08:30","repeatMinutes":60,"message":"今日（2027-02-25）医疗待办：【抽血检查（第5疗程 D14）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-25 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第5疗程 D14）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d15_14","cycle":5,"cycleDay":15,"date":"2027-02-26","weekday":"周五","type":"复查冲管","title":"回人医复查冲管（第5疗程）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-25 20:00","repeatMinutes":30,"message":"明日（2027-02-26）医疗待办：【回人医复查冲管（第5疗程）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-02-26 08:30","repeatMinutes":60,"message":"今日（2027-02-26）医疗待办：【回人医复查冲管（第5疗程）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-02-26 14:00","repeatMinutes":45,"message":"下午进度核验：今日【回人医复查冲管（第5疗程）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c5_d18_17","cycle":5,"cycleDay":18,"date":"2027-03-01","weekday":"周一","type":"抽血检查","title":"抽血检查（第5疗程 D18）","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-02-28 20:00","repeatMinutes":30,"message":"明日（2027-03-01）医疗待办：【抽血检查（第5疗程 D18）】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-03-01 08:30","repeatMinutes":60,"message":"今日（2027-03-01）医疗待办：【抽血检查（第5疗程 D18）】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-03-01 14:00","repeatMinutes":45,"message":"下午进度核验：今日【抽血检查（第5疗程 D18）】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c6_d01_0","cycle":6,"cycleDay":1,"date":"2027-03-05","weekday":"周五","type":"入院","title":"第6疗程入院（同步周五复查冲管）","hospital":"人医","strictTime":true,"departTime":"07:20","arriveDeadline":"08:00","timeRuleText":"07:20 出门，08:00 前到人医开始当天所有相关检查","needBooking":true,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚行前备物提醒","triggerAt":"2027-03-04 20:00","repeatMinutes":30,"message":"明早（2027-03-05）需 07:20 准时出门、08:00 前到达人医【第6疗程入院（同步周五复查冲管）】。请今晚备齐身份证、医保卡、既往病历及住院用品，核对挂号与空腹要求。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_wake","label":"晨间起床准备提醒","triggerAt":"2027-03-05 06:40","repeatMinutes":10,"message":"距离今日 07:20 出门还有 40 分钟！今天是【第6疗程入院（同步周五复查冲管）】（08:00 前须到人医），请起床洗漱并清点随身证件物品。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pre15","label":"出门前15分钟叫车提醒","triggerAt":"2027-03-05 07:05","repeatMinutes":5,"message":"距离 07:20 出门还有 15 分钟！请准备叫车/下楼，确保 08:00 前到达人医开始当天所有相关检查。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s4_go","label":"07:20 准时出门强提醒","triggerAt":"2027-03-05 07:20","repeatMinutes":5,"message":"⏰ 已到 07:20 出门时间！请立即出发前往人医【第6疗程入院（同步周五复查冲管）】（08:00 前须到院）。点击「已坐上出门的车子」或「确认知悉」结束提醒。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]},{"id":"c6_d04_3","cycle":6,"cycleDay":4,"date":"2027-03-08","weekday":"周一","type":"出院","title":"第6疗程出院","hospital":"人医","strictTime":false,"departTime":null,"arriveDeadline":null,"timeRuleText":"当日完成即可（不限具体时间）","needBooking":false,"registration":{"booked":false,"info":"","updatedAt":null},"holidayWarning":"","status":"pending","carConfirmed":false,"completedAt":null,"notes":"","stages":[{"stageId":"s1_eve","label":"前1晚明日事项预告","triggerAt":"2027-03-07 20:00","repeatMinutes":30,"message":"明日（2027-03-08）医疗待办：【第6疗程出院】（当日完成即可，不限具体时间）。请确认挂号/开单与随身证件是否备妥。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s2_am","label":"当日上午待办启动提醒","triggerAt":"2027-03-08 08:30","repeatMinutes":60,"message":"今日（2027-03-08）医疗待办：【第6疗程出院】（不限严格时刻，今天内完成即可）。安排妥当请点确认。","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null},{"stageId":"s3_pm","label":"当日下午进度核验提醒","triggerAt":"2027-03-08 14:00","repeatMinutes":45,"message":"下午进度核验：今日【第6疗程出院】是否已出发或已完成？（请注意人医门诊/采血/冲管下午工作时间）","status":"pending","ackAt":null,"ackType":null,"lastPoppedAt":null}]}]};
+    const SEED_ARCHIVES = [{"employeeId":"emp_00_chief_butler","codeNumber":"00","displayName":"首席总管家","wechatNickname":"首席总管家","archiveRoot":"00_首席管家云端总仓/00_首席总管家","boundWeChatCloneId":null,"responsibilities":"统筹工作与生活全局、跨对话记忆自动关联、向四位专职电子员工拆解派工与督办复盘。","memoryPreview":"# 🎩 首席总管家 · 专属独立记忆档案 (`MEMORY.md`)\n\n> **灵魂注入说明**：本档案独立记录总管家对主人全局偏好、决策习惯及跨部门协同事项的长期记忆。未来绑定独立微信分身号时，直接挂载本档案即可无缝继承全部记忆。\n\n## 一、 主人核心管理偏好\n- **沟通模式偏好**：群聊协作模式，每位管家与电子员工保持独立头像、独立身份、各司其职汇报，避免身份混同。\n- **后台静默要求**：电脑端工具需能缩小至任务栏或纯后台运行，不遮挡日常办公界面。\n- **公私隔离原则**：跨境电商公司业务与财务归入【管家工作群】（1号沃尔玛员工 + 公司总监）；个人日常衣食住行、个人私账与就诊健康归入【管家生活医疗群】（生活私账管家 + 医生管家）。\n- **手机端跨网同步策略**：家内 Wi-Fi 直连 `http://192.168.0.101:3220`，外出通过 Tailscale 组网访问 `http://100.108.145.109:3220`（配合作息桌面弹窗与手机推送实现全天候排期查看与确认知悉闭环）。\n"},{"employeeId":"emp_01_walmart","codeNumber":"01","displayName":"一号员工·沃尔玛","wechatNickname":"1号员工·沃尔玛运营","archiveRoot":"00_首席管家云端总仓/01_一号员工·沃尔玛","boundWeChatCloneId":null,"responsibilities":"分管沃尔玛电商平台资讯抓取、店铺经营、订单诊断、产品LQS/BuyBox分析、Walmart Connect第一竞价广告与销售统计，并向公司总监输出周期经营数据。","memoryPreview":"# 🧠 Walmart Brain · 沃尔玛跨境电商专属知识与策略总索引\n\n> 本索引由**沃尔玛独立电子员工**自动维护。无论通过手机终端、GitHub 云端定时任务还是电脑 Antigravity 归档新资料，均会自动同步至此目录。\n\n## 📂 四大核心知识抽屉\n\n- `01_平台官方政策/` —— 沃尔玛全球电商官方政策、WFS物流规则、比价风控、大促日历\n- `02_经理实战内参/` —— 平台经理一对一建议、LQS质量分冲刺技巧、选品与合规内参\n- `03_沃尔玛广告策略/` —— Walmart Connect 第一竞价控本配方、广告位溢价、拓词与否词SOP\n- `04_周度数据与复盘/` —— 销售与广告报表精算诊断报告、每周调价执行单与效果复盘\n\n---\n\n## 📋 已收录干货与复盘清单\n\n| 收录日期 | 所属板块 | 文档标题与路径 | 核心一句话摘要 |\n| :--- | :--- | :--- | :--- |\n| 2026-12-01 | 比价与购物车 | [2026-12-01_沃尔玛比价风控与BuyBox核心规则.md](01_平台官方政策/2026-12-01_沃尔玛比价风控与BuyBox核心规则.md) | 严守全网最低到手价红线，防止触发 Price Parity 自动下架或丢失购物车。 |\n| 2026-12-01 | LQS质量分与WFS | [2026-12-01_LQS商品质量分80+冲刺与WFS入仓实操.md](02_经理实战内参/2026-12-01_LQS商品质量分80+冲刺与WFS入仓实操.md) | 放量投流前须将 LQS 拉至 75-80 分以上并配齐 WFS 两日达标签，否则流量转化漏损严重。 |\n| 2026-12-01 | Walmart Connect广告 | [2026-12-01_Walmart_Connect第一竞价机制与控ROAS策略.md](03_沃尔玛广告策略/2026-12-01_Walmart_Connect第一竞价机制与控ROAS策略.md) | 沃尔玛采用第一竞价机制（出多少扣多少），严禁照搬亚马逊高竞价抢位，须采用阶梯微调与双广告位精准溢价。 |\n"},{"employeeId":"emp_02_cfo","codeNumber":"02","displayName":"公司总监","wechatNickname":"公司总监·跨境CFO","archiveRoot":"00_首席管家云端总仓/02_公司总监","boundWeChatCloneId":null,"responsibilities":"分管跨境电商公司财务、税务合规、公账进出账、采购与头程物流成本核算，暂按沃尔玛双周（Bi-weekly）出账周期核算公司整体盈利。","memoryPreview":"# 💼 公司总监 · 专属独立记忆与财税台账摘要 (`MEMORY.md`)\n\n> **灵魂注入说明**：本档案专属于「公司总监（跨境电商 CFO）」，与个人生活私账严格物理隔离。未来绑定独立微信分身号时直接挂载继承。\n\n## 一、 当前核算准则\n- **结算分析周期**：暂定按沃尔玛平台双周结算周期（Bi-weekly Settlement Cycle）对齐分析。\n- **上游数据源**：对接 `walmart-brain`（一号电子员工）输出的周期销售、退款、佣金、WFS 仓储配送费与广告扣费报表。\n- **待补充初始数据**：公司收款结汇渠道费率、主力 SKU 采购成本表（COGS）、头程物流均摊标准、月度固定办公与人力开支基准。\n"},{"employeeId":"emp_03_life_finance","codeNumber":"03","displayName":"生活与私账管家","wechatNickname":"生活与私账管家","archiveRoot":"00_首席管家云端总仓/03_生活与私账管家","boundWeChatCloneId":null,"responsibilities":"分管衣食住行日常安排（点外卖参谋、叫滴滴出行规划、跨平台生活用品比价采购）及全部个人生活费用进出核算、分析与优化建议（严格排除海外电商公账）。","memoryPreview":"# 🏡 生活与私账管家 · 专属独立记忆与私账摘要 (`MEMORY.md`)\n\n> **灵魂注入说明**：本档案专属于「生活与私账管家」，独立记录主人的衣食住行习惯、常购清单基准价与个人生活收支账本（严禁混入海外跨境电商公账）。未来绑定独立微信分身号时直接挂载继承。\n\n## 一、 衣食住行偏好记忆\n- **餐饮外卖偏好与忌口**：*(待日常对话积累自动沉淀)*\n- **滴滴出行常用路线**：*(待日常对话积累自动沉淀)*\n  - **医疗就诊出行联动（2026-12-03 确认归档）**：\n    - 常规疗程入院日（`12/11`、`01/01`、`01/22`、`02/12`、`03/05` 周五）：固定 **07:20 出门，08:00 前到达人医**；\n    - 近期特定安排：`2026-12-04（周五）` 回人医复查冲管（已挂号），**明早 09:00 安排出门**；\n    - 闭环原则：配合医生管家提前提醒叫车，以主人确认「已坐上出门的车子」作为出门提醒闭环条件之一。\n- **跨平台常购日用品好价库**：*(待日常对话积累自动沉淀)*\n\n## 二、 个人生活收支月度概览\n- *(每笔生活消费或账单导入后自动精确汇总至本目录账本)*\n"},{"employeeId":"emp_04_doctor","codeNumber":"04","displayName":"医生管家","wechatNickname":"医生管家·就诊专员","archiveRoot":"00_首席管家云端总仓/04_医生管家","boundWeChatCloneId":null,"responsibilities":"专职负责主人的治疗日期与复诊排期、出行就诊全流程管理（联动生活管家预留打车时间与忌口提醒）、关注医院公众号获取名医出诊即时信息及协助抢医生号。","memoryPreview":"# 🏥 医生管家 · 专属独立记忆与医疗排期摘要 (`MEMORY.md`)\n\n> **灵魂注入说明**：本档案专属于「医生管家（医疗健康专员）」，独立保存主人的治疗周期、关注医院公众号、目标名医放号规律及复诊记录。未来绑定独立微信分身号时直接挂载继承。\n\n## 一、 重点关注医院与名医动态\n- **目标医院**：人医（人民医院，待补充具体院区全称与官方公众号）\n- **目标名医与放号时间点**：*(待挂号过程中持续沉淀)*\n\n## 二、 已确认归档的 6 个疗程治疗总计划（2026-12-03 确认归档）\n- **周期规律**：每 **21 天**一周期；第1疗程入院基准 **2026-11-20（周五）**，共 **6 个疗程**。\n- **节点配置**：第1～5疗程包含 `D1入院（2-6疗程同步周五复查冲管）`、`D4出院`、`D8周五冲管`、`D10抽血`、`D14抽血`、`D15周五冲管`、`D18抽血`；**第6疗程出院（2027-03-08）后全部结疗，不再安排后续冲管与抽血**（全表共 **37 项**，详见 `治疗排期总表.md` / `medical_schedule.json`）。\n- **出行与时间铁律**：\n  - 每次**入院日**（12/11、01/01、01/22、02/12、03/05，均为周五）：**早上 07:20 准时出门，08:00 前到达人医**开始当天全部相关检查；\n  - 其余出院、周五冲管、抽血检查均**当日完成即可，不限具体时刻**（除非主人另有指定，例如 **12/04 周五复查冲管已挂号，指定明早 09:00 出门**）。\n- **强提醒与完结铁律**：在特定时间点分次弹窗提醒，**直到主人点击「确认知悉」或「已坐上出门的车子」才算当次提醒工作完成**。\n- **节假日冲突重点预警**：\n  - `2027-01-01（周五）` 第3疗程入院正值**元旦假期第1天（1/1-1/3放假）**；\n  - `2027-02-05（周五除夕）`、`2027-02-08（正月初三）`、`2027-02-12（正月初七，第5疗程入院）` 正值**春节9天假期（2/5-2/13）**，须提前与医生确认节假日收治与检查安排。\n- **最新执行进度（截至 2026-12-03）**：\n  - 第1疗程截至 `2026-12-03`（含今日抽血检查）均已完成；\n  - `2026-12-04（周五）` 回人医复查冲管：**已挂到号**，安排 **09:00 出门**。\n\n- 医疗排期表视图偏好（2026-12-03 确认）：偏爱极简 Excel 一页 A4 矩阵排版——上方为6个疗程时间、左侧为工作事项（D1入院/D4出院/D8冲管/D10抽血/D14抽血/D15冲管/D18抽血），要求精简不冗长、一眼看清全周期。\n"}];
+    const SEED_GROUPS = {"work":[{"id":"w1","senderId":"emp_00_chief_butler","device":"☁️ 系统就位","time":"就绪","text":"报告主人！首席管家三端（电脑·iPad·手机）云同步工作群已就绪！任何设备均可独立打开秒回，无需连回电脑。"},{"id":"w2","senderId":"emp_01_walmart","device":"☁️ 系统就位","time":"就绪","text":"主人好！我是一号员工·沃尔玛，直连您的 GitHub 沃尔玛知识库，随时为您诊断订单、LQS/BuyBox与第一竞价广告！"},{"id":"w3","senderId":"emp_02_cfo","device":"☁️ 系统就位","time":"就绪","text":"主人好！我是公司总监，拥有独立财税档案仓，按沃尔玛双周结算周期为您核算公司进出账与真实净利！"}],"life":[{"id":"l1","senderId":"emp_00_chief_butler","device":"☁️ 系统就位","time":"就绪","text":"报告主人！生活医疗群已开启电脑·iPad·手机全端独立运行与 GitHub 加密云同步！"},{"id":"l2","senderId":"emp_03_life_finance","device":"☁️ 系统就位","time":"就绪","text":"主人好！我是生活与私账管家，负责外卖/打车/跨平台采购比价与个人生活费核算（严格排除海外电商公账），并配合明早 09:00 出门去人医安排车辆提醒！"},{"id":"l3","senderId":"emp_04_doctor","device":"☁️ 系统就位","time":"就绪","text":"主人好！我是医生管家，您的 6 疗程共 37 项正式排期表（12/03抽血已完成、12/04明早09:00回人医冲管已挂号、第6疗程03/08出院结疗）已内置就绪并支持三端实时同步！"}]};
+
+    const EMPLOYEES = {
+      owner: { name: '主人', tag: 'BOSS', color: '#f59e0b', emoji: '👑' },
+      emp_00_chief_butler: { name: '首席总管家', badge: '00 总控', tag: '总管', color: '#1e293b', emoji: '🎩' },
+      emp_01_walmart: { name: '一号员工·沃尔玛', badge: '01 沃尔玛运营', tag: '1号', color: '#0071dc', emoji: '🛒' },
+      emp_02_cfo: { name: '公司总监', badge: '02 跨境CFO', tag: '总监', color: '#0f766e', emoji: '💼' },
+      emp_03_life_finance: { name: '生活与私账管家', badge: '03 衣食住行+私账', tag: '生活', color: '#d97706', emoji: '🏡' },
+      emp_04_doctor: { name: '医生管家', badge: '04 就诊抢号专员', tag: '医生', color: '#e11d48', emoji: '🏥' }
+    };
+
+    const GROUP_MEMBERS = {
+      work: ['emp_00_chief_butler', 'emp_01_walmart', 'emp_02_cfo'],
+      life: ['emp_00_chief_butler', 'emp_03_life_finance', 'emp_04_doctor']
+    };
+
+    let currentGroup = 'life';
+    let currentTab = 'chat';
+    let currentMedFilter = 'all';
+    let currentAlertObj = null;
+
+    let appData = loadLocalData();
+
+    function detectDeviceLabel() {
+      const ua = navigator.userAgent || '';
+      if (/iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return '📱 iPad';
+      if (/iPhone|Android|Mobile/i.test(ua)) return '📱 手机';
+      return '💻 电脑';
+    }
+
+    function nowHHMM() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function fmtDateTime(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') +
+        ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function parseDateTime(str) {
+      if (!str) return null;
+      const [dp, tp] = String(str).trim().split(' ');
+      const [y, m, d] = (dp || '').split('-').map(Number);
+      const [hh, mm] = (tp || '00:00').split(':').map(Number);
+      if (!y || !m || !d) return null;
+      return new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+    }
+
+    function cleanRepoInput(raw) {
+      let s = (raw || '').trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\.git$/i, '').replace(/\s+/g, '');
+      const parts = s.split('/').filter(Boolean);
+      return parts.length >= 2 ? (parts[0] + '/' + parts[1]) : s;
+    }
+
+    function cleanAsciiKey(raw) {
+      return (raw || '').replace(/^Bearer\s+/i, '').replace(/[^\x21-\x7E]/g, '').trim();
+    }
+
+    // 独立存储于 butler_* 命名空间，与 walmart-app 完全隔离
+    function getCfg() {
+      return {
+        repo: cleanRepoInput(localStorage.getItem('butler_repo') || 'AimeeHuang0529/butler-hub'),
+        ghToken: cleanAsciiKey(localStorage.getItem('butler_ghtoken') || ''),
+        provider: localStorage.getItem('butler_provider') || 'gemini',
+        aiKey: cleanAsciiKey(localStorage.getItem('butler_aikey') || ''),
+        model: (localStorage.getItem('butler_model') || 'gemini-3.8-flash').trim(),
+        baseUrl: (localStorage.getItem('butler_baseurl') || 'https://api.deepseek.com/v1').trim()
+      };
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem('butler_app_data_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.schedule && parsed.groups) return parsed;
+        }
+      } catch (_) {}
+      return {
+        updatedAt: Date.now(),
+        groups: JSON.parse(JSON.stringify(SEED_GROUPS)),
+        schedule: JSON.parse(JSON.stringify(SEED_SCHEDULE)),
+        archives: JSON.parse(JSON.stringify(SEED_ARCHIVES))
+      };
+    }
+
+    function saveLocalData() {
+      appData.updatedAt = Date.now();
+      localStorage.setItem('butler_app_data_v1', JSON.stringify(appData));
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = b64.replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    async function ghRequest(filePath, method = 'GET', body = null) {
+      const c = getCfg();
+      if (!c.repo || !c.ghToken) return null;
+      const encoded = filePath.split('/').map(encodeURIComponent).join('/');
+      const url = 'https://api.github.com/repos/' + c.repo + '/contents/' + encoded;
+      const headers = {
+        'Authorization': 'Bearer ' + c.ghToken,
+        'Accept': 'application/vnd.github+json'
+      };
+      if (body) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : null, cache: 'no-store' });
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error('GitHub HTTP ' + res.status + ': ' + (err.message || res.statusText));
+      }
+      return await res.json();
+    }
+
+    let isSyncing = false;
+    async function pushToCloud() {
+      saveLocalData();
+      // 若在家里电脑本地打开，顺手同步一份给本机后台弹窗守护进程
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+        fetch('/api/standalone-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appData)
+        }).catch(() => {});
+      }
+      const c = getCfg();
+      if (!c.repo || !c.ghToken || isSyncing) return;
+      isSyncing = true;
+      try {
+        const existing = await ghRequest(CLOUD_SYNC_FILE, 'GET');
+        const payload = {
+          message: '🔄 管家三端云同步 (' + detectDeviceLabel() + ')',
+          content: utf8ToBase64(JSON.stringify(appData, null, 2))
+        };
+        if (existing && existing.sha) payload.sha = existing.sha;
+        await ghRequest(CLOUD_SYNC_FILE, 'PUT', payload);
+        updateCloudBadge('✅ 已云端同步');
+      } catch (e) {
+        console.warn('云同步上传异常:', e);
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pullFromCloud(manual = false) {
+      const c = getCfg();
+      updateStatusUI();
+      if (!c.repo || !c.ghToken) {
+        if (manual) switchTab('settings');
+        return;
+      }
+      try {
+        updateCloudBadge('⏳ 正在同步...');
+        const existing = await ghRequest(CLOUD_SYNC_FILE, 'GET');
+        if (existing && existing.content) {
+          const remote = JSON.parse(base64ToUtf8(existing.content));
+          if (remote && remote.groups && remote.schedule) {
+            appData = remote;
+            localStorage.setItem('butler_app_data_v1', JSON.stringify(appData));
+            renderAll();
+            updateCloudBadge('✅ 三端已同步');
+          }
+        } else {
+          // 首次在云端初始化建仓
+          await pushToCloud();
+          updateCloudBadge('✅ 已建云仓并同步');
+        }
+      } catch (e) {
+        updateCloudBadge('⚠️ 同步异常');
+        if (manual) alert('拉取 GitHub 云端同步失败：' + e.message);
+      }
+    }
+
+    function updateCloudBadge(txt) {
+      const b = document.getElementById('sync-badge');
+      if (b) b.textContent = txt;
+    }
+
+    function updateStatusUI() {
+      const c = getCfg();
+      const dot = document.getElementById('dot-cloud');
+      const txt = document.getElementById('txt-cloud');
+      document.getElementById('device-hint').textContent = detectDeviceLabel() + ' 独立运行中 · 2~4秒极速秒回';
+      if (c.repo && c.ghToken && c.aiKey) {
+        dot.className = 'dot-status dot-ok';
+        txt.textContent = '三端云同步在线';
+      } else {
+        dot.className = 'dot-status dot-warn';
+        txt.textContent = '点⚙️粘贴钥匙激活';
+      }
+    }
+
+    async function getGeminiFallbackModels(apiKey) {
+      const queue = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+      try {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + apiKey);
+        if (res.ok) {
+          const data = await res.json();
+          (data.models || [])
+            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+            .map(m => m.name.replace(/^models\//, ''))
+            .filter(n => /^gemini/i.test(n) && /flash/i.test(n) && !/(omni|tts|image|audio|live)/i.test(n))
+            .forEach(n => { if (!queue.includes(n)) queue.push(n); });
+        }
+      } catch (_) {}
+      return queue;
+    }
+
+    async function callDirectAI(systemPrompt, userPrompt) {
+      const c = getCfg();
+      if (!c.aiKey) {
+        // 如果刚好在本地 localhost:3220 且没填 Key，回退调用本机接口
+        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+          const r = await fetch('/api/send-sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ groupId: currentGroup, text: userPrompt })
+          });
+          if (r.ok) {
+            const d = await r.json();
+            if (d.reply) return d.reply;
+          }
+        }
+        throw new Error('请先点击左侧【⚙️】粘贴一次您昨天的配对码（WMBRAIN::...）或 AI Key，即可在电脑、iPad、手机上独立秒回！');
+      }
+
+      if (c.provider === 'gemini') {
+        const models = [c.model.replace(/^models\//, '')];
+        let loadedFallbacks = false;
+        let lastErr = '';
+        for (let i = 0; i < models.length && i < 8; i++) {
+          const m = models[i];
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + c.aiKey;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.25 }
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+          }
+          const err = await res.json().catch(() => ({}));
+          lastErr = err.error?.message || res.statusText;
+          if ([404, 429, 500, 502, 503, 504].includes(res.status) && !loadedFallbacks) {
+            loadedFallbacks = true;
+            const fb = await getGeminiFallbackModels(c.aiKey);
+            fb.forEach(x => { if (!models.includes(x)) models.push(x); });
+          }
+        }
+        throw new Error('Gemini 接口错误: ' + lastErr);
+      } else {
+        const res = await fetch(c.baseUrl.replace(/\/$/, '') + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + c.aiKey },
+          body: JSON.stringify({
+            model: c.model || 'deepseek-chat',
+            temperature: 0.25,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        if (!res.ok) throw new Error('API HTTP ' + res.status);
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || '';
+      }
+    }
+
+    function buildGroupSystemPrompt(groupId) {
+      const memText = (appData.archives || []).map(a =>
+        '【' + a.displayName + '专门档案】:\n' + (a.memoryPreview || '').slice(0, 600)
+      ).join('\n\n');
+
+      if (groupId === 'work') {
+        return [
+          '你正在主人的【管家工作群】中实时秒回。驻群独立员工：🤖【总管家】、🛒【一号员工·沃尔玛】、💼【公司总监】（跨境CFO，按沃尔玛双周结算周期核算公司净利）。',
+          '发言铁律：每位员工发言必须另起一段以 🤖【总管家】、🛒【一号员工·沃尔玛】 或 💼【公司总监】 开头，系统会自动拆成各自独立头像的气泡！回答干脆利落！',
+          '如需把新工作结论写入某员工专门档案，在回复最末尾加上：<MEMORY_APPEND emp="emp_02_cfo">- 记录内容</MEMORY_APPEND>（emp可选 emp_00_chief_butler / emp_01_walmart / emp_02_cfo）。',
+          memText
+        ].join('\n\n');
+      } else {
+        const rows = (appData.schedule?.events || []).map(e =>
+          e.id + '|第' + e.cycle + '疗程|' + e.date + '(' + e.weekday + ')|' + e.title + '|' + e.timeRuleText + '|' + e.status + '|' + (e.registration?.booked ? ('已挂号:' + e.registration.info) : '未挂号')
+        ).join('\n');
+        return [
+          '你正在主人的【管家生活医疗群】中实时秒回。驻群独立员工：🤖【总管家】、🏡【生活私账管家】（外卖/打车/采购比价/个人收支，不含海外电商公账）、🏥【医生管家】（治疗排期/名医动态/抢号辅助）。',
+          '发言铁律：每位员工发言必须另起一段以 🤖【总管家】、🏡【生活私账管家】 或 🏥【医生管家】 开头，干脆利落！',
+          '排期表毫秒级直改协议：若主人修改医疗排期、填挂号、改出门时间、标记已完成或删除某项，直接在回复最末尾附上隐藏JSON指令块（程序会自动毫秒级改表并云同步）：',
+          '<SCHEDULE_OPS>[{"op":"update","id":"节点ID","status":"completed|pending","timeRuleText":"新时间说明","booked":true,"regInfo":"挂号详情"},{"op":"delete","id":"节点ID"}]</SCHEDULE_OPS>',
+          '如需写入员工长期记忆，在最末尾附上：<MEMORY_APPEND emp="emp_04_doctor">- 内容</MEMORY_APPEND>（可选 emp_00_chief_butler / emp_03_life_finance / emp_04_doctor）。',
+          memText,
+          '【当前6疗程排期表(' + (appData.schedule?.events || []).length + '项)】：\n' + rows
+        ].join('\n\n');
+      }
+    }
+
+    function applySideEffects(rawText) {
+      let clean = String(rawText || '');
+      const schedRe = /<SCHEDULE_OPS>([\s\S]*?)<\/SCHEDULE_OPS>/gi;
+      let sm;
+      while ((sm = schedRe.exec(clean)) !== null) {
+        try {
+          const ops = JSON.parse(sm[1].trim());
+          if (Array.isArray(ops)) {
+            ops.forEach(op => {
+              if (op.op === 'delete' && op.id) {
+                appData.schedule.events = (appData.schedule.events || []).filter(e => e.id !== op.id);
+              } else if (op.op === 'update') {
+                const ev = (appData.schedule.events || []).find(e => e.id === op.id || (op.date && e.date === op.date));
+                if (ev) {
+                  if (op.status) ev.status = op.status;
+                  if (op.timeRuleText) ev.timeRuleText = op.timeRuleText;
+                  if (op.title) ev.title = op.title;
+                  if (typeof op.booked === 'boolean' || op.regInfo !== undefined) {
+                    ev.registration = {
+                      booked: typeof op.booked === 'boolean' ? op.booked : Boolean(op.regInfo),
+                      info: op.regInfo !== undefined ? String(op.regInfo) : (ev.registration?.info || ''),
+                      updatedAt: fmtDateTime(new Date())
+                    };
+                  }
+                }
+              }
+            });
+          }
+        } catch (e) { console.warn('解析排期指令异常:', e); }
+      }
+      clean = clean.replace(schedRe, '').trim();
+
+      const memRe = /<MEMORY_APPEND\s+emp=["']([^"']+)["']>([\s\S]*?)<\/MEMORY_APPEND>/gi;
+      let mm;
+      while ((mm = memRe.exec(clean)) !== null) {
+        const empId = mm[1].trim();
+        const body = mm[2].trim();
+        const target = (appData.archives || []).find(a => a.employeeId === empId);
+        if (target && body) {
+          target.memoryPreview = (target.memoryPreview || '').trimEnd() + '\n' + body;
+        }
+      }
+      clean = clean.replace(memRe, '').trim();
+      return clean;
+    }
+
+    function mapTagToEmp(tag, groupId) {
+      const t = String(tag || '');
+      if (t.includes('沃尔玛') || t.includes('一号') || t.includes('1号')) return 'emp_01_walmart';
+      if (t.includes('总监') || t.includes('CFO')) return 'emp_02_cfo';
+      if (t.includes('生活') || t.includes('私账')) return 'emp_03_life_finance';
+      if (t.includes('医生') || t.includes('医疗')) return 'emp_04_doctor';
+      if (t.includes('总管家')) return 'emp_00_chief_butler';
+      return groupId === 'life' ? 'emp_04_doctor' : 'emp_00_chief_butler';
+    }
+
+    function splitIntoBubbles(cleanedText, groupId) {
+      const text = String(cleanedText || '').replace(/\*\*([^*]+)\*\*/g, '$1').trim();
+      const re = /(?:^|\n)\s*[🤖🎩🛒💼🏡🏥🔔]*\s*【([^】]{2,16})】\s*[:：]?\s*/g;
+      const matches = [];
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        matches.push({ index: m.index, start: re.lastIndex, tag: m[1] });
+      }
+      const dev = '☁️ AI';
+      const t = nowHHMM();
+      if (matches.length === 0) {
+        return [{ id: 'm_' + Date.now(), senderId: 'emp_00_chief_butler', device: dev, time: t, text }];
+      }
+      const out = [];
+      for (let i = 0; i < matches.length; i++) {
+        const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+        const body = text.slice(matches[i].start, end).trim();
+        if (body) {
+          out.push({
+            id: 'm_' + Date.now() + '_' + i,
+            senderId: mapTagToEmp(matches[i].tag, groupId),
+            device: dev,
+            time: t,
+            text: body
+          });
+        }
+      }
+      return out;
+    }
+
+    async function sendMessage() {
+      const ta = document.getElementById('msg-input');
+      const text = ta.value.trim();
+      if (!text) return;
+      const grp = currentGroup;
+      ta.value = '';
+      const btn = document.getElementById('send-btn');
+      btn.disabled = true;
+      document.getElementById('typing-bar').classList.add('show');
+
+      const dev = detectDeviceLabel();
+      appData.groups[grp] = appData.groups[grp] || [];
+      appData.groups[grp].push({
+        id: 'u_' + Date.now(),
+        senderId: 'owner',
+        device: dev,
+        time: nowHHMM(),
+        text
+      });
+      renderMessages(true);
+      renderPreviews();
+
+      try {
+        const recentCtx = appData.groups[grp].slice(-10, -1).map(x =>
+          (EMPLOYEES[x.senderId]?.name || '主人') + ': ' + x.text
+        ).join('\n');
+        const userPayload = (recentCtx ? ('【近期群聊上下文】:\n' + recentCtx + '\n\n') : '') + '【主人(' + dev + ')发来新指令】：\n' + text;
+        const rawReply = await callDirectAI(buildGroupSystemPrompt(grp), userPayload);
+        const cleanReply = applySideEffects(rawReply);
+        const bubbles = splitIntoBubbles(cleanReply, grp);
+        appData.groups[grp].push(...bubbles);
+        renderAll();
+        renderMessages(true);
+        await pushToCloud();
+      } catch (e) {
+        appData.groups[grp].push({
+          id: 'err_' + Date.now(),
+          senderId: 'emp_00_chief_butler',
+          device: '⚠️ 提示',
+          time: nowHHMM(),
+          text: e.message
+        });
+        renderMessages(true);
+      } finally {
+        btn.disabled = false;
+        document.getElementById('typing-bar').classList.remove('show');
+      }
+    }
+
+    // ==================== 配对码与设置（100% 兼容昨天的 WMBRAIN:: 配对码！） ====================
+    function loadSettingsUI() {
+      const c = getCfg();
+      document.getElementById('cfg-repo').value = c.repo;
+      document.getElementById('cfg-ghtoken').value = c.ghToken;
+      document.getElementById('cfg-provider').value = c.provider;
+      document.getElementById('cfg-aikey').value = c.aiKey;
+      document.getElementById('cfg-model').value = c.model;
+      updateStatusUI();
+    }
+
+    async function saveSettings() {
+      const repo = cleanRepoInput(document.getElementById('cfg-repo').value);
+      const ghToken = cleanAsciiKey(document.getElementById('cfg-ghtoken').value);
+      const provider = document.getElementById('cfg-provider').value;
+      const aiKey = cleanAsciiKey(document.getElementById('cfg-aikey').value);
+      const model = document.getElementById('cfg-model').value.trim() || 'gemini-3.8-flash';
+
+      localStorage.setItem('butler_repo', repo);
+      localStorage.setItem('butler_ghtoken', ghToken);
+      localStorage.setItem('butler_provider', provider);
+      localStorage.setItem('butler_aikey', aiKey);
+      localStorage.setItem('butler_model', model);
+
+      loadSettingsUI();
+      const msg = document.getElementById('cfg-msg');
+      msg.style.color = '#16a34a';
+      msg.textContent = '✅ 钥匙已保存在当前设备本地，正在同步 GitHub 云端...';
+      await pullFromCloud(false);
+      msg.textContent = '🎉 保存并同步云端成功！现在三端可随时独立对话！';
+    }
+
+    function copyPairingCode() {
+      const c = getCfg();
+      const msgEl = document.getElementById('pairing-msg');
+      if (!c.ghToken || !c.aiKey) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = '❌ 请先在下方填入 GitHub 钥匙和 AI API Key 并保存，再复制配对码！';
+        return;
+      }
+      const code = 'BUTLER::' + utf8ToBase64(JSON.stringify(c));
+      navigator.clipboard.writeText(code).then(() => {
+        msgEl.style.color = '#16a34a';
+        msgEl.textContent = '✅ 已复制 BUTLER:: 配对码！发到 iPad / 手机粘贴点「一键激活」即可（激活后记得撤回消息保安全）。';
+      }).catch(() => {
+        document.getElementById('pairing-input').value = code;
+        msgEl.style.color = '#0284c7';
+        msgEl.textContent = '请全选复制输入框内的 BUTLER:: 配对码发到 iPad / 手机。';
+      });
+    }
+
+    async function applyPairingCode() {
+      const raw = (document.getElementById('pairing-input').value || '').replace(/：/g, ':');
+      const msgEl = document.getElementById('pairing-msg');
+      const upper = raw.toUpperCase();
+      let prefix = '';
+      let idx = upper.indexOf('BUTLER');
+      if (idx !== -1) prefix = 'BUTLER';
+      else {
+        idx = upper.indexOf('WMBRAIN');
+        if (idx !== -1) prefix = 'WMBRAIN';
+      }
+      if (!prefix) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = '❌ 未检测到 BUTLER:: 或 WMBRAIN:: 配对码，请检查粘贴是否完整！';
+        return;
+      }
+      try {
+        const after = raw.slice(idx + prefix.length).replace(/^[\s:]+/, '');
+        const pureB64 = after.replace(/[^A-Za-z0-9+/=]/g, '');
+        const parsed = JSON.parse(base64ToUtf8(pureB64));
+        localStorage.setItem('butler_repo', parsed.repo || 'AimeeHuang0529/butler-hub');
+        localStorage.setItem('butler_ghtoken', parsed.ghToken || '');
+        localStorage.setItem('butler_provider', parsed.provider || 'gemini');
+        localStorage.setItem('butler_aikey', parsed.aiKey || '');
+        localStorage.setItem('butler_model', parsed.model || 'gemini-3.8-flash');
+        document.getElementById('pairing-input').value = '';
+        loadSettingsUI();
+        msgEl.style.color = '#16a34a';
+        msgEl.innerHTML = '🎉 <b>设备激活成功！正在从 GitHub 云端同步双群对话与 37 项排期表...</b>';
+        await pullFromCloud(false);
+        setTimeout(() => switchTab('chat'), 800);
+      } catch (e) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = '❌ 配对码解析失败：' + e.message;
+      }
+    }
+
+    // ==================== 界面渲染与医疗分次提醒闭环 ====================
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['chat', 'medical', 'archive', 'settings'].forEach(t => {
+        document.getElementById('btn-tab-' + t).classList.toggle('active', t === tab);
+      });
+      document.getElementById('session-sidebar').style.display = tab === 'chat' ? 'flex' : 'none';
+      document.getElementById('pane-chat').style.display = tab === 'chat' ? 'flex' : 'none';
+      document.getElementById('pane-medical').style.display = tab === 'medical' ? 'block' : 'none';
+      document.getElementById('pane-archive').style.display = tab === 'archive' ? 'block' : 'none';
+      document.getElementById('pane-settings').style.display = tab === 'settings' ? 'block' : 'none';
+      if (tab === 'medical') renderMedicalTable();
+      if (tab === 'archive') renderArchives();
+      if (tab === 'settings') loadSettingsUI();
+    }
+
+    function selectGroup(gid) {
+      currentGroup = gid;
+      document.getElementById('grp-item-work').classList.toggle('active', gid === 'work');
+      document.getElementById('grp-item-life').classList.toggle('active', gid === 'life');
+      document.getElementById('unread-' + gid).classList.remove('show');
+      document.getElementById('header-group-name').textContent = gid === 'work' ? '管家工作群 (4)' : '管家生活医疗群 (4)';
+      renderHeaderAndToolbar();
+      renderMessages(true);
+    }
+
+    function insertAt(empId) {
+      const emp = EMPLOYEES[empId];
+      if (!emp) return;
+      const ta = document.getElementById('msg-input');
+      const p = '@' + emp.name + ' ';
+      if (!ta.value.includes(p)) ta.value = p + ta.value;
+      ta.focus();
+    }
+
+    function renderHeaderAndToolbar() {
+      const members = GROUP_MEMBERS[currentGroup] || [];
+      document.getElementById('header-members').innerHTML = members.map(id => {
+        const e = EMPLOYEES[id];
+        return '<div class="member-chip" onclick="insertAt(\'' + id + '\')">' + e.emoji + ' ' + e.name + '</div>';
+      }).join('');
+      document.getElementById('at-toolbar').innerHTML = members.map(id => {
+        const e = EMPLOYEES[id];
+        return '<button class="at-btn" onclick="insertAt(\'' + id + '\')">@' + e.name + '</button>';
+      }).join('');
+    }
+
+    function renderMessages(scrollBottom = false) {
+      const el = document.getElementById('msg-list');
+      const msgs = (appData.groups && appData.groups[currentGroup]) || [];
+      el.innerHTML = msgs.map(m => {
+        const isSelf = m.senderId === 'owner';
+        const emp = EMPLOYEES[m.senderId] || EMPLOYEES.emp_00_chief_butler;
+        const devTxt = m.device ? (m.device + ' · ') : '';
+        if (isSelf) {
+          return '<div class="msg-row self">' +
+            '<div class="avatar-box" style="background:' + emp.color + '"><span class="avatar-emoji">' + emp.emoji + '</span><span class="avatar-tag">主人</span></div>' +
+            '<div class="msg-content-wrap">' +
+              '<div class="sender-name"><span>' + escapeHtml(devTxt + (m.time || '')) + '</span></div>' +
+              '<div class="bubble">' + escapeHtml(m.text) + '</div>' +
+            '</div></div>';
+        }
+        return '<div class="msg-row">' +
+          '<div class="avatar-box" style="background:' + emp.color + '" onclick="insertAt(\'' + m.senderId + '\')"><span class="avatar-emoji">' + emp.emoji + '</span><span class="avatar-tag">' + emp.tag + '</span></div>' +
+          '<div class="msg-content-wrap">' +
+            '<div class="sender-name"><span>' + escapeHtml(emp.name) + '</span><span class="sender-role-badge" style="background:' + emp.color + '">' + escapeHtml(emp.badge || '') + '</span><span>' + escapeHtml(devTxt + (m.time || '')) + '</span></div>' +
+            '<div class="bubble">' + escapeHtml(m.text) + '</div>' +
+          '</div></div>';
+      }).join('');
+      if (scrollBottom) el.scrollTop = el.scrollHeight;
+    }
+
+    function renderPreviews() {
+      ['work', 'life'].forEach(gid => {
+        const msgs = (appData.groups && appData.groups[gid]) || [];
+        if (msgs.length > 0) {
+          const last = msgs[msgs.length - 1];
+          const emp = EMPLOYEES[last.senderId] || EMPLOYEES.emp_00_chief_butler;
+          document.getElementById('prev-' + gid).textContent = emp.name + ': ' + String(last.text || '').replace(/\s+/g, ' ').slice(0, 24);
+          document.getElementById('time-' + gid).textContent = last.time || '';
+        }
+      });
+    }
+
+    function setMedFilter(f, btn) {
+      currentMedFilter = f;
+      document.querySelectorAll('.med-filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderMedicalTable();
+    }
+
+    function renderMedicalTable() {
+      const tbody = document.getElementById('med-table-body');
+      let rows = (appData.schedule && appData.schedule.events) || [];
+      if (currentMedFilter === 'pending') rows = rows.filter(e => e.status !== 'completed');
+      else if (currentMedFilter.startsWith('c')) rows = rows.filter(e => e.cycle === Number(currentMedFilter.slice(1)));
+
+      tbody.innerHTML = rows.map(ev => {
+        const rowCls = ev.status === 'completed' ? 'row-done' : (ev.strictTime ? 'row-strict' : '');
+        const ruleHtml = ev.strictTime
+          ? '<span class="tag-pill tag-strict">⏰ ' + escapeHtml(ev.timeRuleText) + '</span>'
+          : '<span class="tag-pill tag-flex">' + escapeHtml(ev.timeRuleText) + '</span>';
+        const regHtml = ev.registration && ev.registration.booked
+          ? '<span class="tag-pill tag-booked">✅ ' + escapeHtml(ev.registration.info || '已挂号') + '</span>'
+          : '<span class="tag-pill tag-unbooked">待挂号</span>';
+        const warnHtml = ev.holidayWarning ? '<div style="color:#b45309;font-size:11px;margin-top:3px;">' + escapeHtml(ev.holidayWarning) + '</div>' : '';
+        const stTxt = ev.status === 'completed' ? '✅ 已完成' : (ev.carConfirmed ? '🚗 已上车' : '⏳ 待执行');
+
+        return '<tr class="' + rowCls + '">' +
+          '<td><b>第' + ev.cycle + '疗程</b><br/><span style="color:#64748b;font-size:11px;">D' + ev.cycleDay + '</span></td>' +
+          '<td><b>' + ev.date + '</b><br/><span style="color:#64748b;font-size:11px;">' + ev.weekday + '</span></td>' +
+          '<td><b>' + escapeHtml(ev.title) + '</b>' + warnHtml + '</td>' +
+          '<td>' + ruleHtml + '</td>' +
+          '<td>' + regHtml + ' <button class="btn-mini" onclick="editBooking(\'' + ev.id + '\')">✏️填号</button></td>' +
+          '<td><div><b>' + stTxt + '</b></div>' +
+            (ev.status !== 'completed'
+              ? '<button class="btn-mini" onclick="quickAction(\'' + ev.id + '\',\'in_car\')">🚗已上车</button>' +
+                '<button class="btn-mini" onclick="quickAction(\'' + ev.id + '\',\'complete_event\')">✅完成</button>'
+              : '') +
+          '</td></tr>';
+      }).join('');
+    }
+
+    async function editBooking(eventId) {
+      const ev = (appData.schedule.events || []).find(e => e.id === eventId);
+      if (!ev) return;
+      const val = prompt('填写【' + ev.date + ' ' + ev.title + '】挂号与出门信息（留空则设为待挂号）：', ev.registration?.info || '');
+      if (val === null) return;
+      ev.registration = { booked: val.trim().length > 0, info: val.trim(), updatedAt: fmtDateTime(new Date()) };
+      renderMedicalTable();
+      await pushToCloud();
+    }
+
+    async function quickAction(eventId, action) {
+      const ev = (appData.schedule.events || []).find(e => e.id === eventId);
+      if (!ev) return;
+      const nowStr = fmtDateTime(new Date());
+      if (action === 'in_car') {
+        ev.carConfirmed = true;
+        (ev.stages || []).forEach(s => { s.status = 'acknowledged'; s.ackAt = nowStr; });
+        appData.groups.life.push({
+          id: 'ack_' + Date.now(), senderId: 'emp_03_life_finance', device: detectDeviceLabel(), time: nowHHMM(),
+          text: '收到确认「🚗 已坐上出门的车子」！【' + ev.date + ' ' + ev.title + '】当次提醒闭环完成，祝您一路顺风！'
+        });
+      } else if (action === 'complete_event') {
+        ev.status = 'completed';
+        ev.carConfirmed = true;
+        (ev.stages || []).forEach(s => { s.status = 'acknowledged'; s.ackAt = nowStr; });
+        appData.groups.life.push({
+          id: 'ack_' + Date.now(), senderId: 'emp_04_doctor', device: detectDeviceLabel(), time: nowHHMM(),
+          text: '已将【' + ev.date + ' ' + ev.title + '】标记为「✅ 已完成」并同步三端！'
+        });
+      }
+      renderAll();
+      await pushToCloud();
+    }
+
+    function checkDueAlerts() {
+      const now = new Date();
+      const events = (appData.schedule && appData.schedule.events) || [];
+      let found = null;
+      for (const ev of events) {
+        if (ev.status === 'completed' || ev.carConfirmed) continue;
+        const stages = ev.stages || [];
+        let dueIdx = -1;
+        for (let i = 0; i < stages.length; i++) {
+          const t = parseDateTime(stages[i].triggerAt);
+          if (t && t.getTime() <= now.getTime()) dueIdx = i;
+        }
+        if (dueIdx >= 0) {
+          const st = stages[dueIdx];
+          if (st.status !== 'acknowledged') {
+            found = { ev, st };
+            break;
+          }
+        }
+      }
+      const badge = document.getElementById('medical-badge');
+      badge.style.display = found ? 'inline-block' : 'none';
+      if (found) {
+        const lastPop = found.st.lastPopMs || 0;
+        const repeatMs = (found.st.repeatMinutes || 20) * 60 * 1000;
+        if (!currentAlertObj && (now.getTime() - lastPop >= repeatMs)) {
+          found.st.lastPopMs = now.getTime();
+          showAlertModal(found.ev, found.st);
+        }
+      }
+    }
+
+    function showAlertModal(ev, st) {
+      currentAlertObj = { ev, st };
+      document.getElementById('rm-sub').textContent = ev.date + ' (' + ev.weekday + ') · ' + st.label;
+      document.getElementById('rm-title').textContent = ev.title;
+      document.getElementById('rm-rule').textContent = '时间要求：' + ev.timeRuleText;
+      document.getElementById('rm-reg').textContent = ev.registration?.booked ? ('挂号信息：' + ev.registration.info) : '挂号状态：待确认';
+      const wEl = document.getElementById('rm-warn');
+      if (ev.holidayWarning) { wEl.style.display = 'block'; wEl.textContent = ev.holidayWarning; }
+      else { wEl.style.display = 'none'; }
+      document.getElementById('rm-msg').textContent = st.message;
+      document.getElementById('reminder-modal-backdrop').classList.add('show');
+    }
+
+    function triggerTestAlert() {
+      const ev = (appData.schedule.events || []).find(e => e.status !== 'completed') || appData.schedule.events[0];
+      if (ev) showAlertModal(ev, ev.stages[0]);
+    }
+
+    async function ackAlert(action) {
+      if (!currentAlertObj) return;
+      const { ev, st } = currentAlertObj;
+      document.getElementById('reminder-modal-backdrop').classList.remove('show');
+      currentAlertObj = null;
+      if (action === 'ack_stage') {
+        st.status = 'acknowledged';
+        st.ackAt = fmtDateTime(new Date());
+        appData.groups.life.push({
+          id: 'ack_' + Date.now(), senderId: 'emp_04_doctor', device: detectDeviceLabel(), time: nowHHMM(),
+          text: '主人已确认知悉【' + ev.date + ' ' + ev.title + ' · ' + st.label + '】，本节点提醒停止，下一时间点将继续守候。'
+        });
+        renderAll();
+        await pushToCloud();
+      } else {
+        await quickAction(ev.id, action);
+      }
+    }
+
+    function renderArchives() {
+      document.getElementById('archive-grid').innerHTML = (appData.archives || []).map(a => {
+        const emp = EMPLOYEES[a.employeeId] || EMPLOYEES.emp_00_chief_butler;
+        return '<div class="card-box">' +
+          '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+            '<div class="avatar-box" style="background:' + emp.color + '"><span class="avatar-emoji">' + emp.emoji + '</span><span class="avatar-tag">' + emp.tag + '</span></div>' +
+            '<div><div style="font-weight:700;font-size:14.5px;">' + escapeHtml(a.displayName) + ' (' + a.codeNumber + '号)</div>' +
+            '<div style="font-size:11.5px;color:#059669;">🔌 云端独立档案仓已就绪（随时注入微信分身）</div></div>' +
+          '</div>' +
+          '<div class="emp-mem">' + escapeHtml(a.memoryPreview || '') + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderAll() {
+      updateStatusUI();
+      renderHeaderAndToolbar();
+      renderPreviews();
+      renderMessages(false);
+      if (currentTab === 'medical') renderMedicalTable();
+      if (currentTab === 'archive') renderArchives();
+      checkDueAlerts();
+    }
+
+    document.getElementById('msg-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pullFromCloud(false);
+    });
+
+    // 初始化启动
+    selectGroup('life');
+    renderAll();
+    pullFromCloud(false);
+    setInterval(checkDueAlerts, 15000);
+    setInterval(() => { if (document.visibilityState === 'visible') pullFromCloud(false); }, 25000);
+  </script>
+</body>
+</html>
